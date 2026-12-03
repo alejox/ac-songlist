@@ -97,6 +97,10 @@ Plugin::Plugin()
 	m_publisher->setEndpoint(qEnvironmentVariable("ACSL_WEB_API_URL", QStringLiteral(ACSL_WEB_API_URL)),
 				 qEnvironmentVariable("ACSL_WEB_API_KEY", QStringLiteral(ACSL_WEB_API_KEY)),
 				 qEnvironmentVariable("ACSL_WEB_PAGE_URL", QStringLiteral(ACSL_WEB_PAGE_URL)));
+	if (char *banner = obs_module_config_path("banner.jpg")) {
+		m_publisher->setBannerPath(QString::fromUtf8(banner));
+		bfree(banner);
+	}
 	connect(m_publisher.get(), &Publisher::stateChanged, this, &Plugin::refresh); // la direccion sale en el overlay
 	blog(LOG_INFO, "[ac-songlist] pagina web publica: %s", m_publisher->available() ? "disponible" : "no disponible en esta version");
 

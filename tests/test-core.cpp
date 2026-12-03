@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
+#include <QImage>
 #include <QProcess>
 
 #include <QCoreApplication>
@@ -987,6 +988,58 @@ static void testPublisher()
 	CHECK(waitFor([&]() { return pub.state() == Publisher::State::Published; }));
 	CHECK_EQ(last()["p_channel"].toString(), QString("otrocanal"));
 	CHECK(last().contains("p_songs"));
+
+	// banner propio: se sube aparte, despues de la lista, como imagen JPEG
+	{
+		QTemporaryDir dir;
+		pub.setBannerPath(dir.filePath("banner.jpg"));
+		QImage wide(3200, 600, QImage::Format_ARGB32);
+		wide.fill(QColor(120, 40, 200, 128));
+		const QByteArray jpeg = Publisher::prepareBanner(wide);
+		CHECK(!jpeg.isEmpty());
+		CHECK(jpeg.size() <= 420000);
+		const QImage back = QImage::fromData(jpeg, "JPG");
+		CHECK_EQ(back.width(), 1600); // se reduce a lo que se ve en la pagina
+		CHECK_EQ(back.height(), 300);
+		CHECK_EQ(Publisher::bannerHash(jpeg).size(), 16);
+		QFile f(pub.bannerPath());
+		CHECK(f.open(QIODevice::WriteOnly));
+		f.write(jpeg);
+		f.close();
+		const int n0 = count();
+		c = s.settings();
+		c.webBanner = Publisher::bannerHash(jpeg);
+		s.setSettings(c);
+		CHECK(waitFor([&]() { return last()["_path"].toString() == QString("/rest/v1/rpc/publish_banner"); }));
+		CHECK(last()["p_image"].toString().startsWith("data:image/jpeg;base64,"));
+		CHECK_EQ(last()["p_channel"].toString(), QString("otrocanal"));
+		waitFor([]() { return false; }, 150);
+		const int n1 = count();
+		CHECK_EQ(n1, n0 + 1); // una vez subido no se repite
+		// quitarlo: se pide volver al automatico
+		c.webBanner.clear();
+		s.setSettings(c);
+		CHECK(waitFor([&]() { return count() == n1 + 1; }));
+		CHECK(last()["p_image"].isNull());
+		// un servicio sin banners lo rechaza: la lista se sigue publicando igual
+		{
+			std::lock_guard<std::mutex> lock(mutex);
+			script << reply(404, "{\"code\":\"PGRST202\",\"message\":\"Could not find the function\"}");
+		}
+		c.webBanner = Publisher::bannerHash(jpeg);
+		s.setSettings(c);
+		CHECK(waitFor([&]() { return !pub.bannerMessage().isEmpty(); }));
+		CHECK(pub.state() == Publisher::State::Published);
+		const int n2 = count();
+		s.addSong("Con banner rechazado", "Alguien");
+		CHECK(waitFor([&]() { return count() == n2 + 1; }));
+		CHECK(last().contains("p_songs"));
+		waitFor([]() { return false; }, 150);
+		CHECK_EQ(count(), n2 + 1); // no insiste con el banner rechazado
+		c.webBanner.clear();
+		s.setSettings(c);
+		waitFor([]() { return false; }, 150);
+	}
 
 	// desactivar: deja de publicar y pide borrar la lista
 	const int before = count();

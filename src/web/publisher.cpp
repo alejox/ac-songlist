@@ -1,9 +1,13 @@
 #include "publisher.hpp"
 
+#include <QBuffer>
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPainter>
 #include <QPointer>
 #include <QRandomGenerator>
 
@@ -177,11 +181,50 @@ QByteArray Publisher::liveJson(const Store &store)
 	return QJsonDocument(live).toJson(QJsonDocument::Compact);
 }
 
+QByteArray Publisher::prepareBanner(const QImage &image)
+{
+	if (image.isNull())
+		return QByteArray();
+	// Mas grande no se nota en la pagina y solo haria lenta la carga.
+	QImage img = image;
+	if (img.width() > 1600)
+		img = img.scaledToWidth(1600, Qt::SmoothTransformation);
+	if (img.height() > 800)
+		img = img.scaledToHeight(800, Qt::SmoothTransformation);
+	// Lo transparente queda sobre el fondo morado de la pagina.
+	QImage flat(img.size(), QImage::Format_RGB32);
+	flat.fill(QColor(13, 12, 36));
+	{
+		QPainter p(&flat);
+		p.drawImage(0, 0, img);
+	}
+	QByteArray out;
+	for (int quality = 88; quality >= 40; quality -= 8) {
+		out.clear();
+		QBuffer buffer(&out);
+		buffer.open(QIODevice::WriteOnly);
+		flat.save(&buffer, "JPG", quality);
+		if (out.size() <= 420000)
+			break;
+	}
+	return out;
+}
+
+QString Publisher::bannerHash(const QByteArray &jpeg)
+{
+	if (jpeg.isEmpty())
+		return QString();
+	return QString::fromLatin1(QCryptographicHash::hash(jpeg, QCryptographicHash::Sha1).toHex().left(16));
+}
+
 void Publisher::resetSent()
 {
 	m_sentSongs.clear();
 	m_sentLive.clear();
 	m_sentFor.clear();
+	m_sentBanner.clear(); // un canal recien publicado empieza con el banner automatico
+	m_bannerSkipped = false;
+	m_bannerFailures = 0;
 }
 
 void Publisher::setState(State state, const QString &message)
@@ -226,6 +269,10 @@ void Publisher::publishNow()
 	if (!sendSongs && !sendLive) {
 		if (m_state != State::Error)
 			setState(State::Published);
+		// Con la lista ya arriba (el canal existe en el servicio) se sube el banner si cambio.
+		const QString banner = c.webBanner;
+		if (m_sentBanner != banner && m_state == State::Published && !(m_bannerSkipped && m_bannerSkip == banner))
+			sendBanner(banner);
 		return;
 	}
 
@@ -310,6 +357,78 @@ void Publisher::onResult(quint64 id, const HttpResult &result, const QByteArray 
 	m_failures++;
 	setState(State::Error, result.sent ? QStringLiteral("HTTP %1").arg(result.status) : QStringLiteral("offline"));
 	schedule(qMin(m_retryMs * (1 << qMin(m_failures - 1, 4)), 120000));
+}
+
+bool Publisher::sendBanner(const QString &banner)
+{
+	const Settings &c = m_store->settings();
+	QJsonObject args{{"p_channel", c.channel}, {"p_key", c.webKey}};
+	QByteArray image;
+	if (!banner.isEmpty() && !m_bannerPath.isEmpty()) {
+		QFile file(m_bannerPath);
+		if (file.open(QIODevice::ReadOnly) && file.size() < 1000000)
+			image = file.readAll();
+	}
+	// Sin imagen (o si el archivo ya no esta) el servicio vuelve al banner automatico.
+	args.insert("p_image", image.isEmpty() ? QJsonValue() : QJsonValue(QStringLiteral("data:image/jpeg;base64,") + QString::fromLatin1(image.toBase64())));
+	const QByteArray body = QJsonDocument(args).toJson(QJsonDocument::Compact);
+	const QUrl url(m_apiUrl + QStringLiteral("/rest/v1/rpc/publish_banner"));
+	const HttpHeaders headers{{"apikey", m_apiKey.toLatin1()}, {"Authorization", "Bearer " + m_apiKey.toLatin1()}};
+	const quint64 id = ++m_requestId;
+	m_inFlight = true;
+	const Transport transport = m_transport;
+	const QPointer<Publisher> self(this);
+	{
+		std::lock_guard<std::mutex> lock(m_worker->mutex);
+		m_worker->jobs.push_back([transport, url, headers, body, self, id, banner]() {
+			const HttpResult result = transport(url, headers, body);
+			QCoreApplication *app = QCoreApplication::instance();
+			if (!app)
+				return;
+			QMetaObject::invokeMethod(
+				app,
+				[self, id, result, banner]() {
+					if (self)
+						self->onBannerResult(id, result, banner);
+				},
+				Qt::QueuedConnection);
+		});
+	}
+	m_worker->wake.notify_all();
+	return true;
+}
+
+void Publisher::onBannerResult(quint64 id, const HttpResult &result, const QString &banner)
+{
+	if (id != m_requestId)
+		return;
+	m_inFlight = false;
+	if (result.sent && result.status >= 200 && result.status < 300) {
+		if (QJsonDocument::fromJson(result.body).object().value("status").toString() == QLatin1String("slow")) {
+			schedule(2500);
+			return;
+		}
+		m_sentBanner = banner;
+		m_bannerFailures = 0;
+		if (!m_bannerMessage.isEmpty()) {
+			m_bannerMessage.clear();
+			emit stateChanged();
+		}
+		schedule(0);
+		return;
+	}
+	// Un rechazo del servicio (imagen no valida, o un servicio que aun no tiene banners) no
+	// impide publicar la lista: solo se deja de insistir con ese banner.
+	if (result.sent && result.status >= 400 && result.status < 500 && result.status != 408 && result.status != 429) {
+		m_bannerSkipped = true;
+		m_bannerSkip = banner;
+		const QString detail = QJsonDocument::fromJson(result.body).object().value("message").toString();
+		m_bannerMessage = detail.isEmpty() ? QStringLiteral("HTTP %1").arg(result.status) : detail;
+		emit stateChanged();
+		return;
+	}
+	m_bannerFailures++;
+	schedule(qMin(m_retryMs * (1 << qMin(m_bannerFailures - 1, 4)), 120000));
 }
 
 void Publisher::unpublish(const QString &channel, const QString &key)

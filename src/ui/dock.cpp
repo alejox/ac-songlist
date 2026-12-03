@@ -22,11 +22,13 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QImage>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPixmap>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSignalBlocker>
@@ -648,11 +650,31 @@ QWidget *Dock::buildSettingsTab()
 		auto *linkRow = new QHBoxLayout;
 		linkRow->addWidget(m_webLink, 1);
 		linkRow->addWidget(m_webCopy);
+		// Banner de la pagina: una imagen propia o el automatico con el nombre del canal
+		auto *bannerTitle = new QLabel(T("Web.Banner"), web);
+		m_bannerPreview = new QLabel(web);
+		m_bannerPreview->setVisible(false);
+		m_bannerInfo = new QLabel(web);
+		m_bannerInfo->setWordWrap(true);
+		m_bannerInfo->setTextFormat(Qt::PlainText);
+		auto *bannerChoose = button(T("Web.Banner.Choose"), T("Web.Banner.Choose.Tip"), web);
+		connect(bannerChoose, &QPushButton::clicked, this, &Dock::chooseBanner);
+		m_bannerRemove = button(T("Web.Banner.Remove"), T("Web.Banner.Remove.Tip"), web);
+		connect(m_bannerRemove, &QPushButton::clicked, this, &Dock::removeBanner);
+		auto *bannerRow = new QHBoxLayout;
+		bannerRow->addWidget(bannerChoose);
+		bannerRow->addWidget(m_bannerRemove);
+		bannerRow->addStretch(1);
 		auto *webLayout = new QVBoxLayout(web);
 		webLayout->addWidget(webHelp);
 		webLayout->addWidget(m_webEnabled);
 		webLayout->addLayout(linkRow);
 		webLayout->addWidget(m_webStatus);
+		webLayout->addSpacing(6);
+		webLayout->addWidget(bannerTitle);
+		webLayout->addWidget(m_bannerPreview);
+		webLayout->addWidget(m_bannerInfo);
+		webLayout->addLayout(bannerRow);
 	}
 
 	// Actualizaciones
@@ -987,6 +1009,38 @@ void Dock::refreshHistory()
 	}
 }
 
+void Dock::chooseBanner()
+{
+	if (!m_publisher || !m_store || m_publisher->bannerPath().isEmpty())
+		return;
+	const QString file = QFileDialog::getOpenFileName(this, T("Web.Banner.Dialog"), QString(),
+							  QStringLiteral("%1 (*.png *.jpg *.jpeg *.webp *.bmp *.gif)").arg(T("Web.Banner.Images")));
+	if (file.isEmpty())
+		return;
+	const QByteArray jpeg = Publisher::prepareBanner(QImage(file));
+	QFile out(m_publisher->bannerPath());
+	if (jpeg.isEmpty() || !out.open(QIODevice::WriteOnly) || out.write(jpeg) != jpeg.size()) {
+		QMessageBox::warning(this, T("Web.Banner"), T("Web.Banner.Invalid"));
+		return;
+	}
+	out.close();
+	Settings c = m_store->settings();
+	c.webBanner = Publisher::bannerHash(jpeg);
+	m_store->setSettings(c); // se aplica al momento y se sube sola
+	refreshWebStatus();
+}
+
+void Dock::removeBanner()
+{
+	if (!m_publisher || !m_store)
+		return;
+	QFile::remove(m_publisher->bannerPath());
+	Settings c = m_store->settings();
+	c.webBanner.clear();
+	m_store->setSettings(c);
+	refreshWebStatus();
+}
+
 void Dock::refreshWebStatus()
 {
 	if (!m_publisher || !m_webStatus || !m_store)
@@ -1024,6 +1078,21 @@ void Dock::refreshWebStatus()
 		}
 	}
 	m_webStatus->setText(text);
+
+	// banner: vista previa de la imagen propia, o aviso de que se usa el automatico
+	if (m_bannerInfo) {
+		QImage banner;
+		if (!c.webBanner.isEmpty())
+			banner.load(m_publisher->bannerPath());
+		QString info = banner.isNull() ? T("Web.Banner.Auto") : T("Web.Banner.Custom").arg(banner.width()).arg(banner.height());
+		if (!m_publisher->bannerMessage().isEmpty())
+			info += QLatin1Char('\n') + T("Web.Banner.Error").arg(m_publisher->bannerMessage());
+		m_bannerInfo->setText(info);
+		m_bannerRemove->setVisible(!banner.isNull());
+		m_bannerPreview->setVisible(!banner.isNull());
+		if (!banner.isNull())
+			m_bannerPreview->setPixmap(QPixmap::fromImage(banner.scaledToWidth(260, Qt::SmoothTransformation)));
+	}
 
 	// fila de arriba: estado en una linea y el boton que toca en cada momento
 	if (!m_webTop)

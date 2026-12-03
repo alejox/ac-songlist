@@ -582,7 +582,8 @@ QJsonObject Store::toJson() const
 				   {"replies", c.replies},           {"listSeconds", c.listSeconds},
 				   {"channel", c.channel},           {"botUser", c.botUser},
 				   {"botToken", c.botToken},         {"webEnabled", c.webEnabled},
-				   {"webKey", c.webKey},             {"barList", c.barList},
+				   {"webKey", c.webKey},             {"webBanner", c.webBanner},
+				   {"barList", c.barList},
 				   {"barNow", c.barNow},             {"barQueue", c.barQueue},
 				   {"autoUpdate", c.autoUpdate},     {"lastSeenVersion", c.lastSeenVersion}};
 	QJsonObject root{{"version", 1},        {"songs", songs},
@@ -657,6 +658,7 @@ void Store::fromJson(const QJsonObject &root)
 	s.botToken = c.value("botToken").toString();
 	s.webEnabled = c.value("webEnabled").toBool(false);
 	s.webKey = c.value("webKey").toString();
+	s.webBanner = c.value("webBanner").toString();
 	s.barList = c.value("barList").toBool(true);
 	s.barNow = c.value("barNow").toBool(true);
 	s.barQueue = c.value("barQueue").toBool(true);

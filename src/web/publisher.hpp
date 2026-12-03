@@ -7,6 +7,7 @@
 #include "../net/https.hpp"
 
 #include <QDateTime>
+#include <QImage>
 #include <QObject>
 #include <QTimer>
 
@@ -28,6 +29,10 @@ public:
 	void setEndpoint(const QString &apiUrl, const QString &apiKey, const QString &pageUrl);
 	void setTransport(Transport transport); // para pruebas
 	void setDelays(int debounceMs, int retryMs);
+	// Archivo donde se guarda el banner propio de la pagina (lo prepara prepareBanner).
+	void setBannerPath(const QString &path) { m_bannerPath = path; }
+	QString bannerPath() const { return m_bannerPath; }
+	QString bannerMessage() const { return m_bannerMessage; } // por que no se pudo subir el banner
 
 	bool available() const;  // hay servicio configurado y forma de hablar con el
 	bool active() const;     // ademas, el usuario lo activo y hay canal
@@ -41,6 +46,9 @@ public:
 	// Lo que se envia: utiles tambien para las pruebas.
 	static QByteArray songsJson(const Store &store);
 	static QByteArray liveJson(const Store &store);
+	// Banner: la imagen se reduce a un JPEG liviano; la huella identifica cada version.
+	static QByteArray prepareBanner(const QImage &image);
+	static QString bannerHash(const QByteArray &jpeg);
 
 	// Borra la lista publicada de un canal (al desactivar la opcion).
 	void unpublish(const QString &channel, const QString &key);
@@ -53,6 +61,8 @@ private:
 	void schedule(int ms);
 	void publishNow();
 	void onResult(quint64 id, const HttpResult &result, const QByteArray &songs, const QByteArray &live);
+	void onBannerResult(quint64 id, const HttpResult &result, const QString &banner);
+	bool sendBanner(const QString &banner);
 	void setState(State state, const QString &message = QString());
 	void resetSent();
 
@@ -66,6 +76,11 @@ private:
 	QDateTime m_lastPublished;
 	QByteArray m_sentSongs, m_sentLive; // lo ultimo que el servicio confirmo
 	QString m_sentFor;                  // canal + clave a los que corresponde
+	QString m_bannerPath, m_bannerMessage;
+	QString m_sentBanner;          // huella del banner que el servicio confirmo
+	QString m_bannerSkip;          // banner que el servicio rechazo: no se insiste hasta que cambie
+	bool m_bannerSkipped = false;
+	int m_bannerFailures = 0;
 	bool m_inFlight = false;
 	bool m_blocked = false; // error que no se arregla reintentando (otro equipo publica ese canal)
 	quint64 m_requestId = 0;

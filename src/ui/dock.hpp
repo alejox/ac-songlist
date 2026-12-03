@@ -52,6 +52,8 @@ private:
 	void loadSettings();
 	void saveSettings();
 	void setWebEnabled(bool on);
+	void chooseBanner();
+	void removeBanner();
 	void webTopClicked();
 
 	QList<int> selectedSongIds() const;
@@ -92,6 +94,8 @@ private:
 	QCheckBox *m_webEnabled = nullptr;
 	QLabel *m_webLink = nullptr, *m_webStatus = nullptr;
 	QPushButton *m_webCopy = nullptr;
+	QLabel *m_bannerInfo = nullptr, *m_bannerPreview = nullptr;
+	QPushButton *m_bannerRemove = nullptr;
 	// fila de la pagina web, siempre a la vista: publicar con un clic y copiar el enlace
 	QWidget *m_webTop = nullptr;
 	QLabel *m_webTopLabel = nullptr;

@@ -210,6 +210,16 @@ Esa fila del panel queda siempre a la vista:
 La página tiene buscador y filtro por categoría, muestra la canción que suena y la cola, y **se actualiza sola**: cuando agregas una canción en OBS, aparece resaltada a los pocos segundos. Al tocar una canción se copia su comando (`!sr 12`).
 
 - **La dirección también sale en el stream**, en el encabezado de la lista de canciones (y del panel de lista de la barra). Si no la quieres ahí, desmarca **Mostrar la dirección de la página web** en las propiedades de la fuente.
+### Banner de la página
+
+Arriba de la página va un banner. Si no pones nada, sale uno automático con el nombre de tu canal sobre un fondo morado. Para poner tu propia imagen:
+
+1. Ve a **Ajustes → Página web pública** y pulsa **Cambiar banner…**.
+2. Elige una imagen ancha, por ejemplo de **1600 × 300** (sirve el banner de tu canal de Twitch o YouTube). El plugin la reduce sola para que cargue rápido.
+3. Verás una vista previa en el panel; a los pocos segundos ya está en tu página, también para quien la tenga abierta.
+
+Para volver al automático pulsa **Quitar**. Las imágenes muy altas o muy alargadas se recortan por el centro, así que deja el logo y los textos lejos de los bordes.
+
 - Si usas un bot de chat (StreamElements, Nightbot…), crea un comando que responda con tu enlace; por ejemplo, que `!lista` conteste con la dirección mientras el plugin muestra la lista en pantalla.
 - Solo se publican las canciones activas; tus notas privadas no salen del equipo.
 - Para retirarla: **Ajustes → Página web pública** y desmarca **Publicar mi lista en la web**. Se borra de la web al momento.

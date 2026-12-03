@@ -1,6 +1,10 @@
 # Novedades de cada version. El plugin las muestra al abrir OBS despues de actualizarse.
 # Formato: "## version" y debajo una linea por novedad empezando con "- ".
 
+## 1.11.0
+- Página web renovada: diseño oscuro y morado con barra lateral, portada de la canción que suena, buscador junto a «Cómo pedir» y la canción que suena resaltada en la lista.
+- Banner propio para tu página: en Ajustes → Página web pública pulsa «Cambiar banner…» y elige una imagen ancha (por ejemplo 1600 × 300). Con «Quitar» vuelve el automático con el nombre de tu canal.
+
 ## 1.10.0
 - «Sonando ahora» en vertical: nuevo ajuste «Formato» (Automático, Horizontal o Vertical). De pie, la portada va grande arriba y el texto debajo, en el minimalista, el tocadiscos, el equipo de sonido y el vinilo.
 - Nuevo skin «Casete neón»: un casete futurista con carretes que brillan en tu color de acento y la portada en la esquina; rebobina al cambiar de canción.

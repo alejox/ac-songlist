@@ -104,11 +104,12 @@ En el panel, pulsa **Publicar mi lista** (está debajo de las casillas de la bar
 
 - La página muestra el catálogo completo, la canción que suena y la cola, y se pone al día sola.
 - Al tocar una canción en la página se copia su comando (`!sr 12`) para pegarlo en el chat.
+- **Banner propio**: en **Ajustes → Página web pública → Cambiar banner…** eliges una imagen ancha (por ejemplo 1600 × 300, como el banner de tu canal) y aparece arriba de la página. Con **Quitar** vuelve el automático, con el nombre de tu canal.
 - Solo se publican las canciones **activas**. Las notas privadas no salen del equipo.
 - La primera vez, el plugin genera una clave secreta que queda guardada en tu equipo: es la que demuestra que esa lista es tuya. Si reinstalas OBS en otro ordenador, copia también el archivo de datos (ver más abajo) o no podrás actualizar esa página.
 - Para retirarla: **Ajustes → Página web pública** y desmarca **Publicar mi lista en la web**. Se borra de la web al momento.
 
-El servicio y la página están en [`web/`](web/): un esquema de base de datos para Supabase ([`web/supabase/schema.sql`](web/supabase/schema.sql)) y una página estática sin paso de compilación, que Vercel publica en [ac-songlist.vercel.app](https://ac-songlist.vercel.app/) (el `vercel.json` de la raíz le indica que sirva solo esa carpeta).
+El servicio y la página están en [`web/`](web/): un esquema de base de datos para Supabase ([`web/supabase/schema.sql`](web/supabase/schema.sql), y [`web/supabase/banner.sql`](web/supabase/banner.sql) para los banners) y una página estática sin paso de compilación, que Vercel publica en [ac-songlist.vercel.app](https://ac-songlist.vercel.app/) (el `vercel.json` de la raíz le indica que sirva solo esa carpeta).
 
 ### Importar canciones (CSV)
 
