@@ -257,7 +257,7 @@ bool modeChanged(obs_properties_t *props, obs_property_t *, obs_data_t *settings
 	setVisible(props, "bg_opacity", minimal && !card);
 	setVisible(props, "card_opacity", card);
 	setVisible(props, "queue_look", card);
-	setVisible(props, "howto_font", card);
+	setVisible(props, "howto_font", card || list);
 	setVisible(props, "accent_color", !themed || own);
 	setVisible(props, "card_theme", card);
 	setVisible(props, "radius", minimal && !themed);

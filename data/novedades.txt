@@ -4,6 +4,7 @@
 ## 1.11.1
 - «Esquinas redondeadas» ahora funciona en la barra (cristal y tarjeta con tus colores): en 0 quedan rectas y al subirlo se redondean.
 - Nuevos textos de instrucciones en la barra: «Escribe el comando !sr + número de la canción o nombre y solicita tu canción favorita de la lista» y «Escribe el comando !lista para ir a la biblioteca de canciones».
+- En la Lista de canciones, las instrucciones para pedir pasan a una línea propia debajo de la lista, con el texto completo (en el encabezado se cortaban). Su letra se elige en «Letra de las instrucciones».
 - Banner de la página: el panel muestra si ya está en tu página, si se está subiendo o por qué no se pudo subir.
 
 ## 1.11.0

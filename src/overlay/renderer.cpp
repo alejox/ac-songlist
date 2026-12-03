@@ -2102,7 +2102,18 @@ void drawSongList(QPainter &p, const OverlayStyle &s, const OverlayData &d)
 	const double headerH = s.showLabel ? QFontMetricsF(labelFont).height() + s.fontSize * 0.42 : 0;
 	const int usedRows = d.pages > 1 ? rows : qMax(1, qMin(rows, int((d.songs.size() + cols - 1) / cols)));
 
-	const QRectF card = placeCard(s, s.width, headerH + usedRows * rowH + pad * 2);
+	// instrucciones para pedir: debajo de la lista, enteras (en el encabezado no caben)
+	const QString howto = (s.showLabel && s.showHowTo && d.requestsOpen) ? d.lblHowTo.trimmed() : QString();
+	const QFont howFont = howtoFont(s, s.fontSize * 0.4 / 0.286);
+	double howH = 0;
+	if (!howto.isEmpty()) {
+		const double w = qMax(10.0, double(s.width) - pad * 2);
+		const QFontMetricsF hfm(howFont);
+		howH = qMin(hfm.boundingRect(QRectF(0, 0, w, 1e6), Qt::TextWordWrap, howto).height(), hfm.lineSpacing() * 3);
+	}
+	const double footH = howH > 0 ? howH + s.fontSize * 0.3 : 0;
+
+	const QRectF card = placeCard(s, s.width, headerH + usedRows * rowH + footH + pad * 2);
 	drawPanel(p, s, card);
 	const QRectF inner = card.adjusted(pad, pad, -pad, -pad);
 	double top = inner.top();
@@ -2111,7 +2122,7 @@ void drawSongList(QPainter &p, const OverlayStyle &s, const OverlayData &d)
 		QString label = s.label.trimmed().isEmpty() ? d.lblSongList : s.label.trimmed();
 		if (d.songsTotal > 0)
 			label += QStringLiteral("  ·  %1").arg(d.songsTotal);
-		QString right = !d.requestsOpen ? d.lblClosed : (s.showHowTo ? d.lblHowTo : QString());
+		QString right = !d.requestsOpen ? d.lblClosed : QString();
 		if (s.showWeb && !d.webUrl.isEmpty()) // donde ver la lista entera
 			right += (right.isEmpty() ? QString() : QStringLiteral("      ")) + (d.lblWeb.contains(QLatin1String("%1")) ? d.lblWeb.arg(d.webUrl) : d.webUrl);
 		if (d.pages > 1)
@@ -2124,6 +2135,11 @@ void drawSongList(QPainter &p, const OverlayStyle &s, const OverlayData &d)
 		p.setPen(s.mutedColor);
 		p.drawText(QRectF(inner.left(), top, inner.width(), rowH),
 			   Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, d.lblEmptyList);
+		if (howH > 0) {
+			p.setFont(howFont);
+			p.setPen(howtoInk(s));
+			p.drawText(QRectF(inner.left(), inner.bottom() - howH, inner.width(), howH), Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, howto);
+		}
 		finishPanel(p, s, card);
 		return;
 	}
@@ -2152,6 +2168,11 @@ void drawSongList(QPainter &p, const OverlayStyle &s, const OverlayData &d)
 		drawTwoTone(p, s, rowFont, QRectF(x, y, inner.left() + c * (colW + colGap) + colW - x, rowH), row.title,
 			    artist);
 		rowRule(p, s, inner.left() + c * (colW + colGap), inner.left() + c * (colW + colGap) + colW, y + rowH);
+	}
+	if (howH > 0) {
+		p.setFont(howFont);
+		p.setPen(howtoInk(s));
+		p.drawText(QRectF(inner.left(), inner.bottom() - howH, inner.width(), howH), Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, howto);
 	}
 	finishPanel(p, s, card);
 }

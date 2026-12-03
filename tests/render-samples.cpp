@@ -41,7 +41,7 @@ static OverlayData sampleData()
 	d.lblQueue = "Cola de pedidos";
 	d.lblSongList = "Lista de canciones";
 	d.lblRequestedBy = "pedida por %1";
-	d.lblHowTo = QStringLiteral("Pide con !sr n\u00famero");
+	d.lblHowTo = QStringLiteral("Escribe el comando !sr + n\u00famero de la canci\u00f3n o nombre y solicita tu canci\u00f3n favorita de la lista.");
 	d.lblMore = QStringLiteral("+%1 m\u00e1s");
 	d.lblClosed = "Pedidos cerrados";
 	d.lblEmptyQueue = "Sin pedidos";
