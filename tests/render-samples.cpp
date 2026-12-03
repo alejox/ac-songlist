@@ -51,7 +51,7 @@ static OverlayData sampleData()
 	d.lblLastSong = QStringLiteral("\u00daltima canci\u00f3n");
 	d.lblNext = "Siguiente: %1";
 	d.lblNothing = "Nada sonando";
-	d.lblTicker = "Pide con !sr n\u00famero o nombre  \u2022  Escribe !lista para ver las canciones";
+	d.lblTicker = "Escribe el comando !sr + n\u00famero de la canci\u00f3n o nombre y solicita tu canci\u00f3n favorita de la lista.  \u2022  Escribe el comando !lista para ir a la biblioteca de canciones.";
 	return d;
 }
 
@@ -341,6 +341,16 @@ int main(int argc, char **argv)
 			cd.songs.removeLast();
 		cd.pages = 12;
 		cd.page = 2;
+		// esquinas: el control "Esquinas redondeadas" vale en la tarjeta con tus colores y en el cristal
+		for (int rad : {0, 40}) {
+			OverlayStyle c = card;
+			c.cardTheme = 0;
+			c.radius = rad;
+			saveOnBackdrop(renderOverlay(c, cd, 1.0, 3.0), dir + QString("/54-esquinas-tarjeta-%1.png").arg(rad));
+			c.barStyle = OverlayStyle::BarGlass;
+			c.backgroundOpacity = 70;
+			saveOnBackdrop(renderOverlay(c, cd, 1.0, 3.0), dir + QString("/54-esquinas-cristal-%1.png").arg(rad));
+		}
 		for (int i = 0; i <= kCardThemes; i++) { // los seis temas y "con mis colores"
 			OverlayStyle c = card;
 			c.cardTheme = i;

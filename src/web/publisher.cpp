@@ -359,6 +359,11 @@ void Publisher::onResult(quint64 id, const HttpResult &result, const QByteArray 
 	schedule(qMin(m_retryMs * (1 << qMin(m_failures - 1, 4)), 120000));
 }
 
+bool Publisher::bannerUpToDate() const
+{
+	return m_sentBanner == m_store->settings().webBanner;
+}
+
 bool Publisher::sendBanner(const QString &banner)
 {
 	const Settings &c = m_store->settings();
@@ -410,10 +415,9 @@ void Publisher::onBannerResult(quint64 id, const HttpResult &result, const QStri
 		}
 		m_sentBanner = banner;
 		m_bannerFailures = 0;
-		if (!m_bannerMessage.isEmpty()) {
-			m_bannerMessage.clear();
-			emit stateChanged();
-		}
+		m_bannerMessage.clear();
+		emit bannerResult(true, banner.isEmpty() ? QStringLiteral("automatico") : banner);
+		emit stateChanged();
 		schedule(0);
 		return;
 	}
@@ -424,10 +428,13 @@ void Publisher::onBannerResult(quint64 id, const HttpResult &result, const QStri
 		m_bannerSkip = banner;
 		const QString detail = QJsonDocument::fromJson(result.body).object().value("message").toString();
 		m_bannerMessage = detail.isEmpty() ? QStringLiteral("HTTP %1").arg(result.status) : detail;
+		emit bannerResult(false, m_bannerMessage);
 		emit stateChanged();
 		return;
 	}
 	m_bannerFailures++;
+	emit bannerResult(false, result.sent ? QStringLiteral("HTTP %1, se reintenta").arg(result.status)
+					     : QStringLiteral("sin conexion (%1), se reintenta").arg(result.error));
 	schedule(qMin(m_retryMs * (1 << qMin(m_bannerFailures - 1, 4)), 120000));
 }
 

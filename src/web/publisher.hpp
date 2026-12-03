@@ -33,6 +33,8 @@ public:
 	void setBannerPath(const QString &path) { m_bannerPath = path; }
 	QString bannerPath() const { return m_bannerPath; }
 	QString bannerMessage() const { return m_bannerMessage; } // por que no se pudo subir el banner
+	// El banner elegido ya esta en la pagina (o el automatico, si no hay ninguno).
+	bool bannerUpToDate() const;
 
 	bool available() const;  // hay servicio configurado y forma de hablar con el
 	bool active() const;     // ademas, el usuario lo activo y hay canal
@@ -55,6 +57,7 @@ public:
 
 signals:
 	void stateChanged();
+	void bannerResult(bool ok, const QString &detail); // para el registro de OBS
 
 private:
 	struct Worker;

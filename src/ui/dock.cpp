@@ -1085,8 +1085,16 @@ void Dock::refreshWebStatus()
 		if (!c.webBanner.isEmpty())
 			banner.load(m_publisher->bannerPath());
 		QString info = banner.isNull() ? T("Web.Banner.Auto") : T("Web.Banner.Custom").arg(banner.width()).arg(banner.height());
+		// estado de la subida, para saber si la pagina ya lo muestra
+		const bool live = c.webEnabled && !c.channel.isEmpty();
 		if (!m_publisher->bannerMessage().isEmpty())
 			info += QLatin1Char('\n') + T("Web.Banner.Error").arg(m_publisher->bannerMessage());
+		else if (live && !banner.isNull())
+			info += QLatin1Char('\n') + (m_publisher->bannerUpToDate() ? T("Web.Banner.Sent")
+						     : m_publisher->state() == Publisher::State::Error ? T("Web.Banner.Waiting")
+												  : T("Web.Banner.Sending"));
+		else if (!live && !banner.isNull())
+			info += QLatin1Char('\n') + T("Web.Banner.NotPublished");
 		m_bannerInfo->setText(info);
 		m_bannerRemove->setVisible(!banner.isNull());
 		m_bannerPreview->setVisible(!banner.isNull());

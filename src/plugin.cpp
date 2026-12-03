@@ -101,7 +101,11 @@ Plugin::Plugin()
 		m_publisher->setBannerPath(QString::fromUtf8(banner));
 		bfree(banner);
 	}
-	connect(m_publisher.get(), &Publisher::stateChanged, this, &Plugin::refresh); // la direccion sale en el overlay
+	connect(m_publisher.get(), &Publisher::stateChanged, this, &Plugin::refresh);
+	connect(m_publisher.get(), &Publisher::bannerResult, this, [](bool ok, const QString &detail) {
+		blog(ok ? LOG_INFO : LOG_WARNING, "[ac-songlist] banner de la pagina: %s (%s)", ok ? "subido" : "no se pudo subir",
+		     qUtf8Printable(detail));
+	}); // la direccion sale en el overlay
 	blog(LOG_INFO, "[ac-songlist] pagina web publica: %s", m_publisher->available() ? "disponible" : "no disponible en esta version");
 
 	// Actualizaciones: se busca la ultima version publicada al poco de abrir OBS y despues cada

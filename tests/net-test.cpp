@@ -15,6 +15,7 @@
 #include <QTemporaryDir>
 #include <QElapsedTimer>
 #include <QRandomGenerator>
+#include <QImage>
 #include <QTcpSocket>
 #include <QThread>
 
@@ -234,9 +235,37 @@ static void testPublishCycle()
 	report("publicar una lista en el servicio web", published,
 	       published ? c.channel.toStdString() : "estado: " + publisher.message().toStdString());
 
-	// con otra clave no se puede tocar ese canal
 	const QUrl base(QStringLiteral(ACSL_WEB_API_URL));
 	const HttpHeaders headers{{"apikey", ACSL_WEB_API_KEY}, {"Authorization", QByteArray("Bearer ") + ACSL_WEB_API_KEY}};
+
+	// banner propio: el plugin lo sube solo y la pagina lo puede leer
+	if (published) {
+		QTemporaryDir bannerDir;
+		publisher.setBannerPath(bannerDir.filePath(QStringLiteral("banner.jpg")));
+		QImage art(2400, 450, QImage::Format_RGB32);
+		for (int y = 0; y < art.height(); y++)
+			for (int x = 0; x < art.width(); x++)
+				art.setPixel(x, y, qRgb((x * 7 + y * 3) % 256, (x ^ y) % 256, (x * y) % 256)); // con detalle: pesa como una foto
+		const QByteArray jpeg = Publisher::prepareBanner(art);
+		QFile file(publisher.bannerPath());
+		file.open(QIODevice::WriteOnly);
+		file.write(jpeg);
+		file.close();
+		Settings b = store.settings();
+		b.webBanner = Publisher::bannerHash(jpeg);
+		store.setSettings(b);
+		const QUrl read(base.toString() + "/rest/v1/catalog_banner?select=image&channel=eq." + c.channel);
+		QByteArray body;
+		const bool up = waitFor([&]() {
+			const HttpResult r = httpGet(read, headers, 15000, 4 * 1024 * 1024);
+			body = r.body;
+			return r.sent && r.status == 200 && r.body.contains("data:image/jpeg;base64,");
+		}, 30000);
+		report("subir el banner de la pagina", up,
+		       up ? std::to_string(jpeg.size() / 1024) + " KB" : ("banner: " + publisher.bannerMessage() + " " + QString::fromUtf8(body.left(80))).toStdString());
+	}
+
+	// con otra clave no se puede tocar ese canal
 	const QByteArray other = "{\"p_channel\":\"" + c.channel.toLatin1() + "\",\"p_key\":\"" + Publisher::newKey().toLatin1() + "\"}";
 	const HttpResult denied = httpPostJson(QUrl(base.toString() + "/rest/v1/rpc/unpublish_catalog"), headers, other);
 	report("otra clave no puede borrar esa lista", denied.sent && denied.body.contains("42501"), "HTTP " + std::to_string(denied.status));

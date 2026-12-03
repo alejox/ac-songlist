@@ -2183,6 +2183,7 @@ struct CardTheme {
 	bool sideways = false;
 	QColor text, muted, accent, accent2, dot, border;
 	double radius = 0.32;  // esquinas de la tarjeta, por el tamano de letra
+	double radiusPx = -1;  // o en pixeles, del control "Esquinas redondeadas" (tema con tus colores)
 	double round = 0.24;   // esquinas de portada e iconos, por su tamano (0.5 = circulo)
 	int glow = 0;          // brillo del borde en el color de acento
 	bool chipTint = false; // etiquetas tenidas del acento
@@ -2265,6 +2266,12 @@ void drawBarBackground(QPainter &p, const OverlayStyle &s, const BarGeom &g)
 {
 	const QRectF r = g.panel;
 	if (s.backgroundOpacity > 0) {
+		// esquinas: las que pida el control "Esquinas redondeadas" (0 = rectas)
+		const double radius = qBound(0.0, double(s.radius), r.height() / 2);
+		QPainterPath shape;
+		shape.addRoundedRect(r, radius, radius);
+		p.save();
+		p.setClipPath(shape, Qt::IntersectClip);
 		QColor tint = s.backgroundColor;
 		tint.setAlphaF(qBound(0, s.backgroundOpacity, 100) / 100.0); // 100 = solido; por debajo empieza a transparentar
 		p.fillRect(r, tint);
@@ -2275,6 +2282,7 @@ void drawBarBackground(QPainter &p, const OverlayStyle &s, const BarGeom &g)
 		p.fillRect(r, shine);
 		const double edge = qMax(1.0, g.f * 0.04);
 		p.fillRect(QRectF(r.left(), r.top(), r.width(), edge), QColor(255, 255, 255, 110));
+		p.restore();
 	}
 	// separadores entre las partes encendidas
 	QColor line = s.textColor;
@@ -2668,6 +2676,7 @@ CardTheme cardTheme(const OverlayStyle &s)
 		t.accent2 = mix(s.accentColor, Qt::white, 0.25);
 		t.dot = QColor(239, 68, 68);
 		t.border = withAlpha(s.textColor, 26);
+		t.radiusPx = qMax(0, s.radius);
 		break;
 	}
 	}
@@ -2684,7 +2693,7 @@ void drawCardBackground(QPainter &p, const OverlayStyle &s, const BarGeom &g)
 	Q_UNUSED(s);
 	const CardTheme &t = g.theme;
 	const QRectF r = g.panel;
-	const double radius = qMin(g.f * t.radius, r.height() / 2);
+	const double radius = qMin(t.radiusPx >= 0 ? t.radiusPx : g.f * t.radius, r.height() / 2);
 	QPainterPath path;
 	path.addRoundedRect(r, radius, radius);
 	// sombra suave alrededor (mas marcada en los temas claros)
